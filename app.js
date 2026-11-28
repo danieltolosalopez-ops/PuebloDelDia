@@ -206,7 +206,7 @@ $('#btn-estadisticas').onclick = async () => {
     <dl class="cifras">
       <div><dt>Jugadas</dt><dd>${e.jugadas}</dd></div>
       <div><dt>Aciertos</dt><dd>${e.jugadas ? Math.round(100 * e.ganadas / e.jugadas) : 0}%</dd></div>
-      <div><dt>Racha</dt><dd>${e.racha}</dd></div>
+      <div><dt>Racha</dt><dd>${e.ultima >= estado.numero - 1 ? e.racha : 0}</dd></div>
       <div><dt>Mejor racha</dt><dd>${e.mejor}</dd></div>
     </dl>
     <h3>Intentos que necesitas</h3>
