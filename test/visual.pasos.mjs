@@ -57,6 +57,16 @@ export default async ({ ir, js, captura, clic, escribir, esperar }) => {
   // Al volver a abrir, la partida terminada se mantiene
   await ir('');
   if (await js("document.querySelector('#final').hidden")) throw new Error('Al recargar se pierde la partida terminada');
+  // La racha de las estadísticas sigue viva si jugaste ayer, pero vuelve a 0 si te saltaste algún día
+  // (aunque todavía no hayas terminado la partida de hoy).
+  const hoy = Number((await js("document.querySelector('#numero').textContent")).slice(1));
+  for (const [ultima, esperada] of [[hoy - 1, '3'], [hoy - 2, '0']]) {
+    await js(`localStorage.setItem('pd.est', JSON.stringify({ jugadas: 3, ganadas: 3, racha: 3, mejor: 3, ultima: ${ultima}, reparto: [0, 3, 0, 0, 0, 0] })); true`);
+    await clic('#btn-estadisticas');
+    const vista = await js("document.querySelectorAll('.cifras dd')[2].textContent");
+    if (vista !== esperada) throw new Error(`La racha mostrada es ${vista} y debería ser ${esperada} (último día jugado: ${ultima}, hoy: ${hoy})`);
+    await js("document.querySelector('#dlg-estadisticas').close(); true");
+  }
   // Si cambia el día con la app abierta en segundo plano, al volver a ella se carga el pueblo nuevo.
   await js(`window.__sinRecargar = true; const D = Date;
     window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + 864e5])); } static now() { return D.now() + 864e5; } };
