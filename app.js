@@ -166,7 +166,9 @@ function cuentaAtras() {
   const a = new Date(), m = new Date(a); m.setHours(24, 0, 0, 0);
   const s = Math.max(0, Math.floor((m - a) / 1000));
   el.textContent = `${p2(Math.floor(s / 3600))}:${p2(Math.floor((s % 3600) / 60))}:${p2(s % 60)}`;
-  if (s === 0 || otroDia()) { location.reload(); return; }
+  // Solo se recarga cuando ya es otro día: en el último segundo antes de medianoche, «s» ya vale 0
+  // y recargar entonces volvía a cargar el pueblo de hoy una y otra vez hasta que daban las 00:00.
+  if (otroDia()) { location.reload(); return; }
   clearTimeout(cuentaAtras.h); cuentaAtras.h = setTimeout(cuentaAtras, 1000);
 }
 
