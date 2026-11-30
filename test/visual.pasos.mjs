@@ -67,6 +67,15 @@ export default async ({ ir, js, captura, clic, escribir, esperar }) => {
     if (vista !== esperada) throw new Error(`La racha mostrada es ${vista} y debería ser ${esperada} (último día jugado: ${ultima}, hoy: ${hoy})`);
     await js("document.querySelector('#dlg-estadisticas').close(); true");
   }
+  // En el último segundo antes de medianoche la cuenta atrás marca 00:00:00, pero no recarga la página
+  // (si recargara, volvería a salir el pueblo de hoy y se recargaría en bucle hasta las 00:00).
+  await js(`(() => { window.__sinRecargar = true; window.__D = Date; const D = Date, m = new D(); m.setHours(23, 59, 59, 700);
+    const fijo = m.getTime();
+    window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [fijo])); } static now() { return fijo; } }; return true; })()`);
+  await esperar(2500);
+  if (await js('window.__sinRecargar !== true')) throw new Error('La página se recarga antes de medianoche, cuando aún es el mismo día');
+  if (await js("document.querySelector('#cuenta').textContent") !== '00:00:00') throw new Error('La cuenta atrás debería marcar 00:00:00');
+  await js('window.Date = window.__D; true');
   // Si cambia el día con la app abierta en segundo plano, al volver a ella se carga el pueblo nuevo.
   await js(`window.__sinRecargar = true; const D = Date;
     window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + 864e5])); } static now() { return D.now() + 864e5; } };
