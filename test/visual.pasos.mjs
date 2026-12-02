@@ -82,4 +82,24 @@ export default async ({ ir, js, captura, clic, escribir, esperar }) => {
     document.dispatchEvent(new Event('visibilitychange')); true`);
   await esperar(1500);
   if (await js('window.__sinRecargar === true')) throw new Error('Al cambiar de día no se carga el pueblo nuevo');
+  // Partida empezada antes de medianoche y terminada después: el resultado se queda en pantalla (no se recarga
+  // al instante), la cuenta atrás marca 00:00:00 y el pueblo nuevo se carga al volver a la app.
+  await js("localStorage.removeItem('pd.partida'); true");
+  await ir('');
+  await escribir('#entrada', fallos[0]);
+  await esperar(200);
+  await js("document.querySelector('#form-adivinar').requestSubmit()");
+  await esperar(400);
+  await js(`window.__sinRecargar = true; const D = Date;
+    window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + 864e5])); } static now() { return D.now() + 864e5; } }; true`);
+  await escribir('#entrada', nombre(objetivo).split('/')[0].replace(/, (El|La|A|Las)$/, ''));
+  await esperar(200);
+  await js("document.querySelector('#form-adivinar').requestSubmit()");
+  await esperar(2500);
+  if (await js('window.__sinRecargar !== true')) throw new Error('Al terminar la partida después de medianoche la página se recarga y el resultado desaparece');
+  if (await js("document.querySelector('#final').hidden")) throw new Error('Al terminar después de medianoche no aparece la pantalla final');
+  if (await js("document.querySelector('#cuenta').textContent") !== '00:00:00') throw new Error('Tras medianoche la cuenta atrás debería marcar 00:00:00');
+  await js("document.dispatchEvent(new Event('visibilitychange')); true");
+  await esperar(1500);
+  if (await js('window.__sinRecargar === true')) throw new Error('Al volver a la app después de medianoche no se carga el pueblo nuevo');
 };

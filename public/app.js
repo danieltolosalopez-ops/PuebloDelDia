@@ -155,6 +155,7 @@ async function terminar(animar) {
     if (r === 'copiado') toast('Resultado copiado: pégalo en WhatsApp');
   };
   $('#btn-mapa').onclick = () => abrirFuera(`https://www.openstreetmap.org/?mlat=${o[3]}&mlon=${o[4]}#map=12/${o[3]}/${o[4]}`);
+  estado.terminadaOtroDia = otroDia();
   cuentaAtras();
   pintarMapaFinal(animar);
   if (animar) setTimeout(() => fin.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 350);
@@ -163,6 +164,9 @@ async function terminar(animar) {
 function cuentaAtras() {
   const el = $('#cuenta');
   if (!el) return;
+  // Partida empezada antes de medianoche y terminada después: no se recarga sola (si no, el resultado
+  // desaparecía al instante y no se podía ver ni compartir). El pueblo nuevo ya está: se carga al volver a la app.
+  if (estado.terminadaOtroDia) { el.textContent = '00:00:00'; return; }
   const a = new Date(), m = new Date(a); m.setHours(24, 0, 0, 0);
   const s = Math.max(0, Math.floor((m - a) / 1000));
   el.textContent = `${p2(Math.floor(s / 3600))}:${p2(Math.floor((s % 3600) / 60))}:${p2(s % 60)}`;
