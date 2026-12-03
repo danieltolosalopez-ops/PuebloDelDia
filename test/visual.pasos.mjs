@@ -13,6 +13,17 @@ export default async ({ ir, js, captura, clic, escribir, esperar }) => {
       return j.codigoDelDia(j.numeroDelDia(a.getFullYear() + '-' + d(a.getMonth() + 1) + '-' + d(a.getDate())), p.orden); })`);
   const mun = await js("fetch('datos/municipios.json').then(r => r.json()).then(d => d.m)");
   const nombre = (c) => mun.find((m) => m[0] === c)[1];
+  // Escribe el pueblo de hoy y lo elige en las sugerencias. Hay nombres repetidos en varias provincias
+  // (y la primera sugerencia puede ser el de otra provincia), así que no basta con pulsar Intro.
+  const acertar = async () => {
+    const texto = nombre(objetivo).split('/')[0].replace(/, (El|La|A|Las)$/, '');
+    await escribir('#entrada', texto);
+    await esperar(200);
+    const i = await js(`Promise.all([import(new URL('juego.js', location.href).href), fetch('datos/municipios.json').then(r => r.json())])
+      .then(([j, d]) => j.buscar(${JSON.stringify(texto)}, d.m, 7).findIndex((m) => m[0] === ${JSON.stringify(objetivo)}))`);
+    if (i < 0) throw new Error('El pueblo de hoy no sale en las sugerencias al escribir ' + texto);
+    await js(`document.querySelector('#sugerencias li[data-i="${i}"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); true`);
+  };
   const fallos = ['Barcelona', 'Sevilla', 'Palma', 'Toledo'].filter((n) => n !== nombre(objetivo)).slice(0, 3);
   for (const f of fallos) {
     await escribir('#entrada', f);
@@ -27,9 +38,7 @@ export default async ({ ir, js, captura, clic, escribir, esperar }) => {
   if (n !== 3) throw new Error('Esperaba 3 intentos y hay ' + n);
   const pistas = await js("document.querySelectorAll('#pistas li').length");
   if (pistas < 2) throw new Error('Deberían verse pistas tras 3 fallos');
-  await escribir('#entrada', nombre(objetivo).split('/')[0].replace(/, (El|La|A|Las)$/, ''));
-  await esperar(200);
-  await js("document.querySelector('#form-adivinar').requestSubmit()");
+  await acertar();
   await esperar(1500);
   await captura('04-final', true);
   if (await js("document.querySelector('#final').hidden")) throw new Error('No aparece la pantalla final');
@@ -92,9 +101,7 @@ export default async ({ ir, js, captura, clic, escribir, esperar }) => {
   await esperar(400);
   await js(`window.__sinRecargar = true; const D = Date;
     window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + 864e5])); } static now() { return D.now() + 864e5; } }; true`);
-  await escribir('#entrada', nombre(objetivo).split('/')[0].replace(/, (El|La|A|Las)$/, ''));
-  await esperar(200);
-  await js("document.querySelector('#form-adivinar').requestSubmit()");
+  await acertar();
   await esperar(2500);
   if (await js('window.__sinRecargar !== true')) throw new Error('Al terminar la partida después de medianoche la página se recarga y el resultado desaparece');
   if (await js("document.querySelector('#final').hidden")) throw new Error('Al terminar después de medianoche no aparece la pantalla final');
